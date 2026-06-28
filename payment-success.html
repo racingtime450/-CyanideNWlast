@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ödeme Başarılı - CyanideNW</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="page-shell compact">
+    <section class="result-card success page-enter" aria-labelledby="success-title">
+      <div class="result-icon" aria-hidden="true">✓</div>
+      <p class="eyebrow">PayTR yönlendirmesi tamamlandı</p>
+      <h1 id="success-title">Ödeme başarılı görünüyor</h1>
+      <p class="lede">Teslimat, PayTR bildirim URL onayı alındıktan sonra otomatik olarak işlenir.</p>
+      <p id="status" class="status-message muted visible">Sipariş durumu kontrol ediliyor...</p>
+      <a class="primary-link" href="/">Ana sayfa</a>
+    </section>
+  </main>
+
+  <script>
+    const oid = new URLSearchParams(location.search).get('oid');
+    if (oid) {
+      fetch('/api/order/' + oid)
+        .then((r) => r.json())
+        .then((o) => {
+          document.getElementById('status').textContent =
+            'Durum: ' + o.status + (o.delivery?.command ? ' | Komut: ' + o.delivery.command : '');
+        })
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>

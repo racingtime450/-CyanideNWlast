@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CyanideNW Market - Ödeme</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="page-shell">
+    <section class="checkout-panel page-enter" aria-labelledby="checkout-title">
+      <a class="back-link" href="/" aria-label="Ana sayfaya dön">← Ana sayfa</a>
+
+      <div class="hero-strip">
+        <div>
+          <p class="eyebrow">Güvenli PayTR ödeme</p>
+          <h1 id="checkout-title">CyanideNW Market</h1>
+          <p class="lede">Minecraft kullanıcı adını yaz, paketini seç ve PayTR güvenli ödeme ekranında işlemini tamamla.</p>
+        </div>
+        <div class="trust-badge" aria-label="Anında teslimat bilgisi">
+          <span>24/7</span>
+          <small>Otomatik kontrol</small>
+        </div>
+      </div>
+
+      <div class="package-grid" role="list" aria-label="Üyelik paketleri">
+        <button class="package-card active" type="button" data-product="vip" role="listitem">
+          <span class="package-topline">Başlangıç üyelik paketi</span>
+          <span class="package-name">VIP</span>
+          <span class="package-copy">Temel ayrıcalıklar ve sunucu içi üyelik avantajları.</span>
+          <span class="price">100 TL</span>
+        </button>
+        <button class="package-card" type="button" data-product="vipplus" role="listitem">
+          <span class="package-topline">Gelişmiş üyelik paketi</span>
+          <span class="package-name">VIP+</span>
+          <span class="package-copy">Daha güçlü ayrıcalıklar ve premium üyelik deneyimi.</span>
+          <span class="price">200 TL</span>
+        </button>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Minecraft kullanıcı adı</span>
+          <input id="mc" maxlength="16" placeholder="Örn: RacingTime" autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>E-posta</span>
+          <input id="email" type="email" placeholder="ornek@mail.com" autocomplete="email" />
+        </label>
+      </div>
+
+      <button class="pay-button" id="payBtn" type="button">
+        <span>Ödemeye geç</span>
+        <span class="button-arrow" aria-hidden="true">→</span>
+      </button>
+
+      <div id="msg" class="status-message muted" role="status">Hazırlanıyor...</div>
+
+      <div id="iframeBox" class="iframe-box">
+        <script src="https://www.paytr.com/js/iframeResizer.min.js"></script>
+        <iframe id="paytriframe" title="PayTR güvenli ödeme ekranı" frameborder="0" scrolling="no"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let selected = new URLSearchParams(location.search).get('package') || 'vip';
+    const pkgs = document.querySelectorAll('.package-card');
+
+    function setSelected(id) {
+      selected = id;
+      pkgs.forEach((p) => {
+        const active = p.dataset.product === id;
+        p.classList.toggle('active', active);
+        p.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    pkgs.forEach((p) => p.onclick = () => setSelected(p.dataset.product));
+    setSelected(selected);
+
+    document.getElementById('payBtn').onclick = async () => {
+      const msg = document.getElementById('msg');
+      msg.style.display = 'flex';
+      msg.className = 'status-message muted loading';
+      msg.textContent = 'PayTR ödeme ekranı hazırlanıyor...';
+      document.getElementById('iframeBox').style.display = 'none';
+
+      try {
+        const res = await fetch('/api/paytr/create-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            product: selected,
+            minecraft_username: document.getElementById('mc').value,
+            email: document.getElementById('email').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Ödeme başlatılamadı.');
+
+        const iframe = document.getElementById('paytriframe');
+        iframe.src = 'https://www.paytr.com/odeme/guvenli/' + encodeURIComponent(data.token);
+        document.getElementById('iframeBox').style.display = 'block';
+        msg.className = 'status-message ok';
+        msg.textContent = 'Ödeme ekranı açıldı. Sipariş no: ' + data.merchant_oid;
+        if (window.iFrameResize) iFrameResize({}, '#paytriframe');
+      } catch (e) {
+        msg.className = 'status-message err';
+        msg.textContent = e.message;
+      }
+    };
+  </script>
+</body>
+</html>
